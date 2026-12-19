@@ -1,0 +1,16 @@
+{
+  "name": "bunpro-sentence-cards",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26.1"
+  },
+  "scripts": {
+    "build": "node lib/build.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ankipack": "^0.3.2",
+    "parse5": "^8.1.1"
+  }
+}
