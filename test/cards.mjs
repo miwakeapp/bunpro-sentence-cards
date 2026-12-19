@@ -72,6 +72,15 @@ test("render every blank in About, with a kana fallback and no nested emphasis",
   assert.throws(() => sentence({ answer: "", kanji_answer: null }), /9328/);
 });
 
+test("show all conjugations on separate lines without Bunpro's double brackets", () => {
+  const card = sentence({
+    content: "[[テレビを<strong>見（み）ない</strong>。<br>]]\nテレビを____。\n[[<br>テレビを<strong>見（み）ません</strong>。]]",
+    answer: "みないです",
+    kanji_answer: "見（み）ないです"
+  });
+  assert.equal(card.front, "<p>テレビを<strong>見ない</strong>。<br>テレビを<strong>見ないです</strong>。<br>テレビを<strong>見ません</strong>。</p>");
+});
+
 test("keep fully written About sentences and highlight only the relevant spans", () => {
   const card = sentence({
     sentenceable_type: "Writeup",
@@ -198,7 +207,7 @@ test("keep the card without audio when neither listed recording exists", async t
   assert.match(warn.mock.calls[0].arguments[0], /9328.*403/);
 });
 
-test("discover the build and retry an incomplete About list even after an HTTP 200", async t => {
+test("use only referenced About questions and retry if any are missing even after an HTTP 200", async t => {
   let requests = 0;
   t.mock.method(globalThis, "fetch", async url => {
     ++requests;
@@ -208,7 +217,7 @@ test("discover the build and retry an incomplete About list even after an HTTP 2
       return new Response(`<script id="__NEXT_DATA__">${JSON.stringify(data)}</script>`);
     }
     assert.match(decodeURIComponent(url), /\/abc\/en\/grammar_points\/なら-で\.json\?slug=なら-で$/);
-    const studyQuestions = [example];
+    const studyQuestions = [example, { ...example, id: 41, sentenceable_type: "Writeup" }];
     if (requests > 2) {
       studyQuestions.push({ ...example, id: 42, sentence_order: 0, sentenceable_type: "Writeup" });
     }
