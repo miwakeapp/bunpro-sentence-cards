@@ -35,12 +35,14 @@ The script makes one recognition card per selected sentence from **About** and *
 
 ## Rebuilds and updates
 
-Run the same command again and import the new package with Anki’s [default update settings](https://docs.ankiweb.net/manual/importing/packaged-decks). Note GUIDs come from Bunpro’s study question IDs. Corrections to the same ID update the existing note and preserve its card. A new source ID creates a new note. Bunpro occasionally assigns different IDs to the same text. Importing does not remove old notes or match cards made independently, even if their Japanese text is identical.
+Run the same command again and import the new package with Anki’s [default update settings](https://docs.ankiweb.net/manual/importing/packaged-decks). You can rebuild on another computer without keeping any files from the previous build. Anki preserves review history for matching cards, but **reimporting can overwrite manual edits even if Bunpro hasn’t changed the sentence**.
+
+Note GUIDs come from Bunpro’s study question IDs. A new source ID creates a new note. Bunpro occasionally assigns different IDs to the same text. Importing does not remove old notes or match cards made independently, even if their Japanese text is identical.
 
 Each build fetches fresh grammar pages and checks cached recordings for updates. The script stores each recording and its ETag in `.cache/media/` so Bunpro can confirm an unchanged recording without sending the audio again. If Bunpro replaces a recording at the same URL, the next build picks up the change automatically.
 
 Persistent network errors, incomplete page data or a whole level without any accessible recordings stop the build before replacing that level’s package. Rerun the command to reuse completed downloads.
 
-Keep `.cache/*.json` between runs. These files track field hashes and modification times so Anki can distinguish a correction from an unchanged card. Deleting them makes all generated notes look newly edited on the next build. The card content, order and IDs are deterministic for the same inputs. Package timestamps can differ.
+The card content, order and IDs are deterministic for the same inputs. Package timestamps can differ.
 
 Run `npm test` for offline tests of extraction, formatting and package updates.

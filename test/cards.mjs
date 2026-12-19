@@ -221,13 +221,13 @@ test("discover the build and retry an incomplete About list even after an HTTP 2
   assert.equal(requests, 3);
 });
 
-test("the package keeps identities and only advances the edited note's timestamp", async () => {
+test("independent builds preserve note and card IDs and use fresh timestamps", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2030, 0, 1) });
   const level = { id: 1, name: "N1" };
   const file = { name: "sound.mp3", bytes: Buffer.from("audio") };
   const a = { ...sentence({}), audio: file };
   const b = { ...sentence({ id: 42 }), audio: file };
-  const first = await buildDeck(level, [a, b]);
-  const original = Collection.open(first.bytes, sqlite);
+  const original = Collection.open(await buildDeck(level, [a, b]), sqlite);
   assert.equal(original.data.col.ver, 18);
   assert.deepEqual(original.deckNames(), ["Bunpro::N1"]);
   assert.deepEqual(original.data.media.map(m => m.name), ["_NotoSansJP.ttf", "sound.mp3"]);
@@ -239,11 +239,12 @@ test("the package keeps identities and only advances the edited note's timestamp
   assert.deepEqual(one.fields, [a.front, a.back + "\n[sound:sound.mp3]"]);
   assert.notEqual(one.guid, two.guid);
 
-  const updated = await buildDeck(level, [b, { ...a, front: "<p>訂正</p>" }], first.revisions);
-  const next = Collection.open(updated.bytes, sqlite);
+  t.mock.timers.tick(86400000);
+  const corrected = { ...a, front: "<p>訂正</p>" };
+  const next = Collection.open(await buildDeck(level, [b, corrected]), sqlite);
   const same = next.note(two.id);
   assert.equal(same.guid, two.guid);
-  assert.equal(same.row.mod, two.row.mod);
+  assert.ok(same.row.mod > two.row.mod);
   const changed = next.note(one.id);
   assert.equal(changed.guid, one.guid);
   assert.equal(changed.row.mid, one.row.mid);
