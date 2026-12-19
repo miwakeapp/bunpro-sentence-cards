@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { hash } from "node:crypto";
+import { mkdir, mkdtempDisposable, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { Collection } from "ankipack";
 import { buildDeck } from "../lib/deck.mjs";
@@ -123,7 +126,64 @@ test("keep translations that discuss unnatural behavior or incorrect assumptions
   assert.ok(sentence({ translation: "The results are incorrect (because of incorrect assumptions)." }));
 });
 
+async function useTemporaryCache(t) {
+  const cwd = process.cwd();
+  const directory = await mkdtempDisposable(join(tmpdir(), "bunpro-"));
+  t.after(async () => {
+    process.chdir(cwd);
+    await directory.remove();
+  });
+  process.chdir(directory.path);
+}
+
+const audioURL = "https://dk3kgylsgq3k1.cloudfront.net/audio/test.mp3";
+
+test("revalidate recordings and replace the audio and ETag when the URL stays the same", async t => {
+  await useTemporaryCache(t);
+  const card = sentence({ female_audio_url: audioURL });
+  const requests = [];
+  const responses = [
+    new Response("ID3 first take", { headers: { ETag: '"first"' } }),
+    new Response(null, { status: 304 }),
+    new Response("ID3 second take", { headers: { ETag: 'W/"second"' } }),
+    new Response(null, { status: 304 })
+  ];
+  t.mock.method(globalThis, "fetch", async (url, { headers }) => {
+    requests.push(headers["If-None-Match"]);
+    return responses.shift();
+  });
+
+  const first = await recording(card);
+  assert.equal(first.bytes.toString(), "ID3 first take");
+  assert.deepEqual(await recording(card), first);
+  const second = await recording(card);
+  assert.equal(second.bytes.toString(), "ID3 second take");
+  assert.notEqual(second.name, first.name);
+  assert.deepEqual(await recording(card), second);
+  assert.deepEqual(requests, [undefined, '"first"', '"first"', 'W/"second"']);
+});
+
+test("revalidate old MP3-only entries and drop the previous ETag on an untagged replacement", async t => {
+  await useTemporaryCache(t);
+  const card = sentence({ female_audio_url: audioURL });
+  const bytes = Buffer.from("ID3 old cache");
+  await mkdir(".cache/media", { recursive: true });
+  await writeFile(`.cache/media/${hash("sha256", audioURL)}`, bytes);
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (url, { headers }) => {
+    requests.push(headers["If-None-Match"]);
+    return requests.length === 1 ? new Response(null, { status: 304 }) : new Response("ID3 replacement");
+  });
+
+  assert.deepEqual((await recording(card)).bytes, bytes);
+  assert.equal((await recording(card)).bytes.toString(), "ID3 replacement");
+  await recording(card);
+  const etag = `"${hash("md5", bytes)}"`;
+  assert.deepEqual(requests, [etag, etag, undefined]);
+});
+
 test("keep the card without audio when neither listed recording exists", async t => {
+  await useTemporaryCache(t);
   const base = "https://dk3kgylsgq3k1.cloudfront.net/audio/";
   const card = sentence({ female_audio_url: base + "test-a.mp3", male_audio_url: base + "test-b.mp3" });
   const requests = [];
