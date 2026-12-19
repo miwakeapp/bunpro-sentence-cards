@@ -1,48 +1,70 @@
-# Bunpro sentence cards
+# Bunpro Sentence Cards
 
-Build Anki decks for personal study from [Bunpro’s grammar points](https://bunpro.jp/grammar_points). This project is intended for Bunpro members. The English grammar pages currently expose the sentence data publicly, so the script needs no account credentials. Keep the downloaded material and generated decks private.
+A scraper that builds [Anki](https://apps.ankiweb.net/) decks full of Japanese sentence cards from [Bunpro](https://bunpro.jp/)'s corpus.
 
-## Build a deck
+## The cards
 
-Use Node.js 26.1 or newer. From this directory, run
+For every grammar point, e.g., [からする](https://bunpro.jp/grammar_points/%E3%81%8B%E3%82%89%E3%81%99%E3%82%8B), the front of the card contains one of Bunpro's example sentences, e.g.,
+
+> <span lang="ja">その靴買ったの？それって１５万**からする**やつでしょ？やばいね。</span>
+
+and the back contains the English translation plus a link to the grammar point, e.g.:
+
+> You bought those shoes? Those are the ones that cost 150,000 yen or more, aren't they? That's nuts.
+>
+> [からする](https://bunpro.jp/grammar_points/%E3%81%8B%E3%82%89%E3%81%99%E3%82%8B): About, Or more, Over, Starts at
+
+Unlike Bunpro's default production-based-on-English-hints goal, these cards are meant to test understanding of the grammar points in the context of Japanese sentences, in the same way you would encounter them while reading.
+
+## Recommended usage
+
+This is not meant as a way to learn Japanese grammar points. You need to do that the hard way first: whether that's in class, from a textbook, or from Bunpro.
+
+But once you've done so, you need some way to reinforce the grammar points, and spaced repetition via Anki is the ideal tool. Using Anki is [way more effective](https://community.bunpro.jp/t/bunpros-bad-srs-algorithm-is-discouraging/90066) than trying to use Bunpro's shitty spaced repetition system.
+
+How, and in what order, to introduce new cards is up to you.
+
+- The default deck order is by grammar point in [Bunpro's lesson order](https://bunpro.jp/grammar_points), so you'll see many sentences hitting the same point in a row. This might be what you want, with the caveat that you'll probably end up using "Easy" on sentences after the first few, and thus not see them as often.
+
+- Or maybe you'd prefer to set the deck's [New Card Gather Order](https://docs.ankiweb.net/manual/deck-options#new-card-gather-order) to "Random cards", so that you get different grammar points every day.
+
+- If you want to introduce cards for grammar points as you learn them, I suggest moving cards from an inactive silo deck into an active study deck, or mass-suspending everything at first, and unsuspending the cards you want to study.
+
+If you're studying for the JLPT in particular, note that grammar points from previous levels are important too: e.g., [the N1 historically tests N2 and N3 grammar points more than "N1" grammar points](https://community.bunpro.jp/t/jlpt-n1-past-grammar-points-sorted-by-frequency/198100).
+
+Note that there are roughly 2,000–4,000 cards per JLPT level, so if you're targeting a particular date, calibrate your [New cards/day](https://docs.ankiweb.net/manual/deck-options#new-cardsday) setting appropriately. For example, at 20 new cards per day, the N1 deck alone would take five months to completely drain. However, in my experience you can set "New cards/day" pretty high on these decks, as long as you've already learned the grammar points and are using "Easy" for any sentences that feel easy.
+
+This tool is meant for the private use of Bunpro members, who appreciate the work the Bunpro team has done in creating the example sentence corpus, but want to review those sentences in Anki. Do not distribute the generated decks to others.
+
+## How to build the decks
+
+Install a recent [Node.js](https://nodejs.org/en/download) version. (The exact minimum supported is listed in [`package.json`](./package.json).) Then, from the terminal, run
 
 ```sh
 npm ci
 npm run build -- N1
 ```
 
-Open `dist/Bunpro-N1.apkg` in Anki to import it into `Bunpro::N1`. Anki can stay closed during the build. The script never connects to an Anki collection.
+You can then import `dist/Bunpro-N1.apkg` into Anki.
 
-You can select several levels in one run. Each gets its own package.
+The available levels are `N5`, `N4`, `N3`, `N2`, `N1`, `Non-JLPT`, and `Kansai`. You can pass multiple levels in one run, or pass `all`; doing so will generate one package per level. Note that downloading and storing audio files can take significant disk space and bandwidth, up to 1 GiB per level.
 
-```sh
-npm run build -- N5 N4
-npm run build -- Non-JLPT Kansai
-npm run build -- all
-```
+## Details
 
-`all` includes N5 through N1, Non-JLPT and Kansai. Start with one level if disk space or bandwidth is limited. The first N1 build downloaded about 600 MB of audio and wrote a roughly 440 MB package. Packaging happens in memory, one level at a time.
+Every sentence in Bunpro's corpus that targets a specific grammar point is included. This includes the ones from the "About" section of a grammar point, as well as the "Examples" that are used in Bunpro's shitty SRS mode.
 
-## Cards
+All furigana is stripped, as this is aimed at more advanced learners.
 
-The script makes one recognition card per selected sentence from **About** and **Examples**. The front shows the Japanese sentence. The back repeats it above the translation, a link to the grammar point and its meaning. All levels use the same two-field note type, `Bunpro Sentence`.
+The cards also include audio when available, which will automatically play when the back of the card is shown by default. You can disable autoplaying audio in your Anki deck settings. The female recording is prioritized when choosing what to download.
 
-- The front highlights filled blanks, emphasized text and spans marked with the current grammar point’s ID. In **About**, the script skips sentences without any such highlight in Japanese. These usually illustrate a different construction, though this rule can also skip unmarked variants.
-- The script skips sentences that Bunpro labels unnatural, ungrammatical or incorrect, even when the target is highlighted.
-- The script strips reading annotations such as `語（ご）` and `％（パーセント）` while retaining ordinary parenthetical comments. It prefers Bunpro’s written answers, matches repeated kanji, and uses the heading and rare-kanji warnings to choose kana. These are heuristics.
-- Anki plays one recording on the back unless automatic playback is disabled in your deck options. The script tries the female recording first and falls back to the male recording. If Bunpro lists no recording or the media server returns 403, 404 or 410 for every listed voice, the sentence still gets a card. The build reports audio coverage and warns about broken links.
-- Each package includes Bunpro’s Japanese typeface, [Noto Sans JP](https://github.com/google/fonts/tree/66a36c8c94b1a5d992ee4e7f392fccfe4945767c/ofl/notosansjp). The repository contains the [font license](fonts/OFL.txt).
+The cards bundle the [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP) font, the same one that Bunpro uses. Otherwise, the card styling is very simple. You should feel free to customize the template's CSS to your liking.
 
 ## Rebuilds and updates
 
-Run the same command again and import the new package with Anki’s [default update settings](https://docs.ankiweb.net/manual/importing/packaged-decks). You can rebuild on another computer without keeping any files from the previous build. Anki preserves review history for matching cards, but **reimporting can overwrite manual edits even if Bunpro hasn’t changed the sentence**.
+You can run the build command to regenerate the packages. This will pick up any changes by the Bunpro team since last time, including corrections to existing sentences or the addition of new sentences.
 
-Note GUIDs come from Bunpro’s study question IDs. A new source ID creates a new note. Bunpro occasionally assigns different IDs to the same text. Importing does not remove old notes or match cards made independently, even if their Japanese text is identical.
+The cards have stable IDs corresponding to their Bunpro-provided sentence IDs, so re-importing a package over your current deck should update the cards without touching your review data. (Although, manual edits to the cards' contents can be overwritten.) This won't delete cards corresponding to sentences the Bunpro team has deleted.
 
-Each build fetches fresh grammar pages and checks cached recordings for updates. The script stores each recording and its ETag in `.cache/media/` so Bunpro can confirm an unchanged recording without sending the audio again. If Bunpro replaces a recording at the same URL, the next build picks up the change automatically.
+If you customized the CSS, set [Update note types](https://docs.ankiweb.net/manual/importing/packaged-decks#updating) to "Never" during the import process to avoid having your customizations reset.
 
-Persistent network errors, incomplete page data or a whole level without any accessible recordings stop the build before replacing that level’s package. Rerun the command to reuse completed downloads.
-
-The card content, order and IDs are deterministic for the same inputs. Package timestamps can differ.
-
-Run `npm test` for offline tests of extraction, formatting and package updates.
+A rebuild will use already-downloaded data in `.cache/`, but will [check](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-None-Match) that it's up to date, so the cache can never cause you to get old results.
