@@ -10,7 +10,7 @@ For every grammar point, e.g., [からする](https://bunpro.jp/grammar_points/%
 
 and the back contains the English translation plus a link to the grammar point, e.g.:
 
-> You bought those shoes? Those are the ones that cost 150,000 yen or more, aren't they? That's nuts.
+> You bought those shoes? Those are the ones that cost 150,000 yen **or more**, aren't they? That's nuts.
 >
 > [からする](https://bunpro.jp/grammar_points/%E3%81%8B%E3%82%89%E3%81%99%E3%82%8B): About, Or more, Over, Starts at
 

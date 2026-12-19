@@ -28,7 +28,17 @@ function sentence(changes, pointChanges = {}) {
 test("keep parallel spelling and both halves of the highlighted grammar pattern", () => {
   const card = sentence({});
   assert.equal(card.front, "<p><strong>必要なら</strong>必要<strong>で</strong>。</p>");
-  assert.equal(card.back, '<p>If needed.</p>\n<p><a lang="ja" href="https://bunpro.jp/grammar_points/%E3%81%AA%E3%82%89-%E3%81%A7">なら〜で</a>: If</p>');
+  assert.equal(card.back, '<p><strong>If</strong> needed.</p>\n<p><a lang="ja" href="https://bunpro.jp/grammar_points/%E3%81%AA%E3%82%89-%E3%81%A7">なら〜で</a>: If</p>');
+});
+
+test("preserve only Bunpro's explicit English highlights, including split phrases", () => {
+  const card = sentence({
+    translation: `<strong class="accent">If</strong> they sue us, <strong>that's <em>it</em></strong>.`
+  });
+  assert.equal(card.back.split("\n")[0], "<p><strong>If</strong> they sue us, <strong>that's it</strong>.</p>");
+
+  const plain = sentence({ translation: 'Is it good? (<span data-gp-id="810">なら</span>)' });
+  assert.equal(plain.back.split("\n")[0], "<p>Is it good? (なら)</p>");
 });
 
 test("strip readings on symbols, digits, letters, kanji, ruby and the grammar link", () => {
@@ -105,6 +115,7 @@ test("omit About comparisons unless the Japanese marks the target", () => {
   assert.equal(sentence({ ...comparison, raw }), undefined);
   const target = sentence({ ...comparison, content: "先生と話す。", raw });
   assert.equal(target.front, "<p>先生<strong>と</strong>話す。</p>");
+  assert.deepEqual(sentence({ ...comparison, content: "先生と話す。", raw: "先生<strong>と</strong>話す。" }), target);
   assert.equal(sentence({ ...comparison, sentenceable_type: "GrammarPoint" }).front, "<p>先生に話す。</p>");
 });
 
@@ -118,7 +129,11 @@ test("recover About targets when Bunpro omits a closing quote after the grammar 
 
 test("omit explicitly labeled counterexamples even when the target is highlighted", () => {
   const about = { sentenceable_type: "Writeup", content: "大きい<strong>だ</strong>。" };
-  for (const note of ["Unnatural Japanese", "Incorrect example", "Incorrect conjugation using あ", "Ungrammatical Japanese"]) {
+  const notes = [
+    "Unnatural Japanese", "Incorrect example", "Incorrect conjugation using あ",
+    "Ungrammatical Japanese", "<strong>Incorrect</strong> example"
+  ];
+  for (const note of notes) {
     assert.equal(sentence({ ...about, translation: `It is big. (${note})` }), undefined);
   }
   assert.equal(sentence({ ...about, content: `${about.content}(Slightly unnatural, as …)` }), undefined);
