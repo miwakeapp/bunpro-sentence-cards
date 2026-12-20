@@ -1,7 +1,20 @@
 {
   "name": "bunpro-sentence-cards",
-  "private": true,
+  "version": "1.0.0-pre",
+  "description": "Build Anki decks from Bunpro's Japanese grammar example sentences.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miwakeapp/bunpro-sentence-cards.git"
+  },
   "type": "module",
+  "bin": {
+    "bunpro-sentence-cards": "lib/build.mjs"
+  },
+  "files": [
+    "lib",
+    "fonts"
+  ],
   "engines": {
     "node": ">=26.1"
   },

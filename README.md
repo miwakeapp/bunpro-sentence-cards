@@ -41,8 +41,7 @@ This tool is meant for the private use of Bunpro members, who appreciate the wor
 Install a recent [Node.js](https://nodejs.org/en/download) version. (The exact minimum supported is listed in [`package.json`](./package.json).) Then, from the terminal, run
 
 ```sh
-npm ci
-npm run build -- N1
+npx bunpro-sentence-cards N1
 ```
 
 You can then import `dist/Bunpro-N1.apkg` into Anki.
