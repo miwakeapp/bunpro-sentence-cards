@@ -1,6 +1,6 @@
 {
   "name": "bunpro-sentence-cards",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Build Anki decks from Bunpro's Japanese grammar example sentences.",
   "license": "MIT",
   "repository": {
