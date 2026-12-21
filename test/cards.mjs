@@ -56,16 +56,145 @@ test("preserve ordinary kanji while avoiding a rare spelling", () => {
     content: "____だ。",
     answer: "はらうべき",
     kanji_answer: "払（はら）う可（べ）き"
-  }, { rare_kanji_warning: "可き" });
+  }, { rare_kanji_warning: "可き", casual_structure: "払う可き" });
   assert.equal(card.front, "<p><strong>払うべき</strong>だ。</p>");
 });
 
-test("prefer a kana heading unless the rest of the sentence uses kanji for the same word", () => {
-  const answer = { content: "____。", answer: "つまり", kanji_answer: "詰（つ）まり" };
-  const heading = { furigana: "つまり" };
-  assert.equal(sentence(answer, heading).front, "<p><strong>つまり</strong>。</p>");
-  const repeated = sentence({ ...answer, content: "詰（つ）まりと____。" }, heading);
-  assert.equal(repeated.front, "<p>詰まりと<strong>詰まり</strong>。</p>");
+test("use unanimous About kana for the same reading, ignoring counterexamples", () => {
+  const tv = { ...example, content: "テレビを見る____見ていた。", answer: "ともなく", kanji_answer: "とも無（な）く" };
+  const about = { ...tv, sentenceable_type: "Writeup", content: "聞く____聞いていた。", kanji_answer: "ともなく" };
+  const cards = sentences({
+    reviewable: { ...point, furigana: "とも無（な）く", casual_structure: "Verb + とも無く" },
+    questions: [
+      tv,
+      { ...about, id: 9329 },
+      { ...about, id: 9330, answer: "ともなしに", kanji_answer: "ともなしに" },
+      { ...about, id: 9331, kanji_answer: tv.kanji_answer, extra_info: "Incorrect example" }
+    ]
+  });
+  assert.equal(cards[0].front, "<p>テレビを見る<strong>ともなく</strong>見ていた。</p>");
+  assert.equal(cards.length, 3);
+});
+
+test("keep unanimous About kanji even when the structure uses kana", () => {
+  const price = { ...example, content: "２０００万円____です。", answer: "いか", kanji_answer: "以下（いか）" };
+  const cards = sentences({
+    reviewable: { ...point, casual_structure: "Amount + <strong>いか</strong>" },
+    questions: [price, { ...price, id: 9329, sentenceable_type: "Writeup", content: "３人____。" }]
+  });
+  assert.equal(cards[0].front, "<p>２０００万円<strong>以下</strong>です。</p>");
+});
+
+test("keep each sentence's own kanji when About uses different kanji for the same reading", () => {
+  const data = { ...example, content: "整数はデータ____の一つである。", answer: "がた", kanji_answer: "型（がた）" };
+  const about = { ...data, sentenceable_type: "Writeup" };
+  const cards = sentences({
+    reviewable: { ...point, casual_structure: "Noun + <strong>がた</strong>" },
+    questions: [
+      data,
+      { ...about, id: 9329, content: "犬____のロボット。" },
+      { ...about, id: 9330, content: "星____に切ってください。", kanji_answer: "形（がた）" }
+    ]
+  });
+  assert.equal(cards[0].front, "<p>整数はデータ<strong>型</strong>の一つである。</p>");
+  assert.equal(cards[2].front, "<p>星<strong>形</strong>に切ってください。</p>");
+});
+
+test("use the structure when About mixes kana and kanji, even with a majority", () => {
+  const answer = { ...example, content: "風邪____休んだ。", answer: "にかこつけて", kanji_answer: "に託（かこつ）けて" };
+  const about = { ...answer, sentenceable_type: "Writeup" };
+  const cards = sentences({
+    reviewable: { ...point, casual_structure: "Noun + <strong>に<span>かこつけて</span></strong>" },
+    questions: [
+      answer,
+      { ...about, id: 9329 },
+      { ...about, id: 9330 },
+      { ...about, id: 9331, kanji_answer: "にかこつけて" }
+    ]
+  });
+  assert.equal(cards[0].front, "<p>風邪<strong>にかこつけて</strong>休んだ。</p>");
+});
+
+test("recognize a spelling split across markup and footnotes in the structure", () => {
+  const card = sentence({
+    content: "泳ぐ____。",
+    answer: "ことができる",
+    kanji_answer: "事（こと）が出来（でき）る"
+  }, {
+    casual_structure: "Verb + <strong>こと</strong><sup>(1)</sup> + が ＋ <strong>できる</strong>"
+  });
+  assert.equal(card.front, "<p>泳ぐ<strong>ことができる</strong>。</p>");
+});
+
+test("ignore incidental kana in example words and footnotes", () => {
+  const dog = sentence({
+    content: "犬は____。",
+    answer: "おおきい",
+    kanji_answer: "大（おお）きい"
+  }, { casual_structure: "おおき<strong>い</strong>, おいし<strong>い</strong>" });
+  assert.equal(dog.front, "<p>犬は<strong>大きい</strong>。</p>");
+
+  const pattern = sentence({
+    content: "この文____を使う。",
+    answer: "けい",
+    kanji_answer: "型（けい）"
+  }, { casual_structure: "Noun + <strong>がた</strong><sup>(1)</sup><br><sup>(1)</sup> けい" });
+  assert.equal(pattern.front, "<p>この文<strong>型</strong>を使う。</p>");
+});
+
+test("use the supplied kana answer for optional parts even without an annotated reading", () => {
+  const card = sentence({
+    content: "若さ____失敗した。",
+    answer: "ゆえに",
+    kanji_answer: "故に"
+  }, { casual_structure: "Noun + <strong>ゆえ</strong> + （に）" });
+  assert.equal(card.front, "<p>若さ<strong>ゆえに</strong>失敗した。</p>");
+});
+
+test("keep kanji when the structure lists both spellings, regardless of the heading", () => {
+  const card = sentence({ content: "３人____。", answer: "いか", kanji_answer: "以下（いか）" }, {
+    furigana: "いか",
+    casual_structure: "Amount + <strong>以下（いか）</strong><br>Amount + <strong>いか</strong>"
+  });
+  assert.equal(card.front, "<p>３人<strong>以下</strong>。</p>");
+});
+
+test("ignore the same kanji in an unrelated word", () => {
+  const card = sentence({
+    content: "それは理由____言（い）い訳ですよね？",
+    answer: "というより",
+    kanji_answer: "と言（い）うより"
+  }, { casual_structure: "Noun + <strong>というより</strong>" });
+  assert.equal(card.front, "<p>それは理由<strong>というより</strong>言い訳ですよね？</p>");
+});
+
+test("carry About kana across conjugations without changing unrelated kanji", () => {
+  const basic = { ...example, content: "泳ぐ____。", answer: "ことができる", kanji_answer: "事（こと）が出来（でき）る" };
+  const polite = {
+    ...example,
+    id: 9329,
+    content: "____か？",
+    answer: "およぐことができます",
+    kanji_answer: "泳（およ）ぐ事（こと）が出来（でき）ます"
+  };
+  const about = { ...basic, id: 9330, sentenceable_type: "Writeup", kanji_answer: "ことができる" };
+  const cards = sentences({ reviewable: point, questions: [polite, basic, about] });
+  assert.equal(cards[1].front, "<p><strong>泳ぐことができます</strong>か？</p>");
+});
+
+test("let explicit kanji in the structure or another About form block inferred kana", () => {
+  const basic = { ...example, content: "彼は「行く」____。", answer: "という", kanji_answer: "と言（い）う" };
+  const about = { ...basic, id: 9329, sentenceable_type: "Writeup", kanji_answer: "という" };
+  const past = { ...basic, id: 9330, answer: "といった", kanji_answer: "と言（い）った" };
+  const questions = [basic, about, past];
+  const reviewable = { ...point, casual_structure: "Phrase + <strong>と言った</strong>" };
+  const expected = "<p>彼は「行く」<strong>と言った</strong>。</p>";
+  assert.equal(sentences({ reviewable: point, questions })[2].front, "<p>彼は「行く」<strong>といった</strong>。</p>");
+  assert.equal(sentences({ reviewable, questions })[2].front, expected);
+
+  const other = { ...about, id: 9331, content: "春____桜だ。", answer: "といえば", kanji_answer: "と言（い）えば" };
+  const cards = sentences({ reviewable: point, questions: [...questions, other] });
+  assert.equal(cards[2].front, expected);
 });
 
 test("render every blank in About, with a kana fallback and no nested emphasis", () => {
