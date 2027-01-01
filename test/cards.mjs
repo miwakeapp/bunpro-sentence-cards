@@ -41,6 +41,35 @@ test("preserve only Bunpro's explicit English highlights, including split phrase
   assert.equal(plain.back.split("\n")[0], "<p>Is it good? (なら)</p>");
 });
 
+test("preserve small annotations and their highlights without copying source styles", () => {
+  const card = sentence({
+    translation: 'Do you know where I am?<br><small style="color:blue">(<strong>question within a larger sentence</strong>)</small>'
+  });
+  assert.equal(card.back.split("\n")[0], "<p>Do you know where I am?<br><small>(<strong>question within a larger sentence</strong>)</small></p>");
+});
+
+test("style only marked speaker labels in Japanese and English", () => {
+  const card = sentence({
+    content: '娘：「明日だよ。」<br><span class="name-highlight extra" style="color:blue">母（はは）</span>：「____？」',
+    answer: "ほんとう",
+    kanji_answer: "本当（ほんとう）",
+    translation: 'Daughter: “It’s tomorrow.”<br><span class="midlight">Mother</span>: “<strong>Really</strong>?”'
+  });
+  assert.equal(card.front, '<p>娘：「明日だよ。」<br><span class="speaker">母</span>：「<strong>本当</strong>？」</p>');
+  assert.equal(card.back.split("\n")[0], '<p>Daughter: “It’s tomorrow.”<br><span class="speaker">Mother</span>: “<strong>Really</strong>?”</p>');
+});
+
+test("recognize speaker labels with curly quotes in the class name", () => {
+  const card = sentence({
+    content: '<span class="‘name-highlight’">先生（せんせい）</span>：「____休むんですか？」',
+    answer: "なぜ",
+    kanji_answer: null,
+    translation: '<span class=‘name-highlight’>Teacher</span>: “<strong>Why</strong> are you taking the day off?”'
+  });
+  assert.equal(card.front, '<p><span class="speaker">先生</span>：「<strong>なぜ</strong>休むんですか？」</p>');
+  assert.equal(card.back.split("\n")[0], '<p><span class="speaker">Teacher</span>: “<strong>Why</strong> are you taking the day off?”</p>');
+});
+
 test("strip readings on symbols, digits, letters, kanji, ruby and the grammar link", () => {
   const card = sentence({
     content: "規定（きてい）____、１０（じゅっ）％（パーセント）。<br>Ａ（エー）<ruby>社<rp>(</rp><rt>しゃ</rt><rp>)</rp></ruby>です（たぶん）。",
@@ -254,6 +283,25 @@ test("recover About targets when Bunpro omits a closing quote after the grammar 
     content: '勉強<span data-gp-id="810 data-vocab-id=">せぇ</span>。'
   });
   assert.equal(card.front, "<p>勉強<strong>せぇ</strong>。</p>");
+});
+
+test("recover About targets even when only one version marks the speaker", () => {
+  const about = {
+    sentenceable_type: "Writeup",
+    content: "先生：「本当だ。」",
+    raw: '<span class="midlight">先生</span>：「本当<span data-gp-id="810">だ</span>。」',
+    translation: '<span class="name-highlight">Teacher</span>: “It’s true.”'
+  };
+  const card = sentence(about);
+  assert.equal(card.front, '<p><span class="speaker">先生</span>：「本当<strong>だ</strong>。」</p>');
+  assert.equal(card.back.split("\n")[0], '<p><span class="speaker">Teacher</span>: “It’s true.”</p>');
+
+  const other = sentence({
+    ...about,
+    content: '<span class="midlight">先生</span>：「本当だ。」',
+    raw: '先生：「本当<span data-gp-id="810">だ</span>。」'
+  });
+  assert.equal(other.front, "<p>先生：「本当<strong>だ</strong>。」</p>");
 });
 
 test("omit explicitly labeled counterexamples even when the target is highlighted", () => {
