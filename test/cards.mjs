@@ -37,6 +37,9 @@ test("preserve only Bunpro's explicit English highlights, including split phrase
   });
   assert.equal(card.back.split("\n")[0], "<p><strong>If</strong> they sue us, <strong>that's it</strong>.</p>");
 
+  const span = sentence({ translation: 'Trains come at <span class="highlight">every gap of</span> 3 minutes.' });
+  assert.equal(span.back.split("\n")[0], "<p>Trains come at <strong>every gap of</strong> 3 minutes.</p>");
+
   const plain = sentence({ translation: 'Is it good? (<span data-gp-id="810">なら</span>)' });
   assert.equal(plain.back.split("\n")[0], "<p>Is it good? (なら)</p>");
 });
